@@ -1,17 +1,7 @@
 [theme]
 base = "light"
-
-# Color primario (acento)
-primaryColor = "#B38E2D"   # Dorado UNAM refinado
-
-# Fondo general (muy suave, no blanco puro)
-backgroundColor = "#EEF2F7"
-
-# Fondo de tarjetas / widgets
-secondaryBackgroundColor = "#FFFFFF"
-
-# Texto principal
-textColor = "#1E293B"
-
-# Tipografía
+primaryColor = "#002855"
+backgroundColor = "#F3F5F8"
+secondaryBackgroundColor = "#E9EDF3"
+textColor = "#1B2A3B"
 font = "sans serif"

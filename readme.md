@@ -1,3 +1,17 @@
+# Sistema de convocatorias
+
+Aplicación del Sistema de Convocatorias de la Facultad de Estudios Superiores Acatlán (FES Acatlán), de la Universidad Nacional Autónoma de México (UNAM).
+
+## Acceso
+
+La aplicación está disponible en:
+
+[smcfesacatlanunam.streamlit.app](https://smcfesacatlanunam.streamlit.app/)
+
+Abre el enlace para consultar el sistema desde tu navegador. No necesitas instalar software para acceder a la versión publicada.
+
+---
+
 # Convocatorias Dashboard & Weekly Digest
 
 This project collects funding calls, exposes a Streamlit dashboard, and can send a weekly email digest.
@@ -59,7 +73,7 @@ Notes
 [mygithubBDG-jaorduz]: https://img.shields.io/badge/jaorduz-repos-blue?logo=github&label=jaorduz&style=plastic
 [mygithub-jaorduz]: https://github.com/jaorduz/
 
-[mygithubBDG-jaorduc]: https://img.shields.io/badge/jaorduc-repos-blue?logo=github&label=jaorduc&style=plastic 
+[mygithubBDG-jaorduc]: https://img.shields.io/badge/jaorduc-repos-blue?logo=github&label=jaorduc&style=plastic
 [mygithub-jaorduc]: https://github.com/jaorduc/
 
 [myXprofileBDG]: https://img.shields.io/static/v1?label=Follow&message=jaorduc&color=2ea44f&style=plastic&logo=X&logoColor=black
@@ -82,7 +96,7 @@ Notes
 
 ---
 
-<p style="text-align:right; font-family:verdana;"><a href="mywebsiteBDG" style="color:#3364ff; text-decoration:none;">@Javier Orduz</a></p>    
+<p style="text-align:right; font-family:verdana;"><a href="mywebsiteBDG" style="color:#3364ff; text-decoration:none;">@Javier Orduz</a></p>
 
 ---
 Este repositorio contiene la información sobre el sitio [Sistema Institucional de Monitoreo de Convocatorias-FESAc-UNAM](https://smcfesacatlanunam.streamlit.app/)

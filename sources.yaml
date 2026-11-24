@@ -172,3 +172,15 @@ sources:
   - funds
   - support
   - '2027'
+- name: European Commission
+  type: html
+  url: https://ec.europa.eu/info/funding-tenders/opportunities/portal/screen/opportunities/calls-for-proposals?isExactMatch=true&status=31094501,31094502,31094503&order=DESC&pageNumber=1&pageSize=50&sortBy=startDate
+  newsletter_section: Internacionales
+  include_if_url_contains:
+  - convocatorias
+  - investigacion
+  - research
+  - proyectos
+  - fundings
+  - grants
+  - proposals

@@ -13,6 +13,8 @@ from email.mime.text import MIMEText
 from tempfile import template
 from typing import Any, Dict, Iterable, List, Optional
 from urllib.parse import urljoin, urlparse, quote
+from datetime import datetime
+
 
 import feedparser
 import pandas as pd
@@ -21,6 +23,7 @@ import yaml
 from bs4 import BeautifulSoup
 from dateutil import parser as dateparser
 from dotenv import load_dotenv
+from content_publication import is_published_to
 load_dotenv(override=True)
 
 @dataclass
@@ -260,18 +263,47 @@ def load_valid_editorial_cards(path: str, user_agent: str, timeout_seconds: int)
 
     valid_cards: List[Dict[str, str]] = []
     for card in raw_cards:
+        if not is_published_to(card, "newsletter"):
+            continue
         link = str(card.get("link", "")).strip()
-        if not link:
-            continue
-        available, status_code, final_url = validate_url(link, user_agent, timeout_seconds)
-        if not available:
-            print(f"[SKIP CARD] {card.get('title', 'Untitled')}: HTTP {status_code or final_url} -> {link}")
-            continue
         card = dict(card)
-        card["link"] = final_url
+        if link:
+            available, status_code, final_url = validate_url(link, user_agent, timeout_seconds)
+            if available:
+                card["link"] = final_url
+            else:
+                print(f"[CARD URL WARNING] {card.get('title', 'Untitled')}: HTTP {status_code or final_url} -> {link}; se incluye en el boletín")
+        else:
+            print(f"[CARD URL WARNING] {card.get('title', 'Untitled')}: no tiene URL; se incluye en el boletín")
         valid_cards.append(card)
-        print(f"[CARD] {card.get('title', 'Untitled')}: HTTP {status_code} -> {final_url}")
+        print(f"[CARD] {card.get('title', 'Untitled')}: incluido en el boletín")
     return valid_cards
+
+
+def load_valid_resources(path: str, user_agent: str, timeout_seconds: int) -> List[Dict[str, str]]:
+    """Load and validate resources from recursos.yaml"""
+    try:
+        raw_resources = load_yaml(path).get("resources", [])
+    except FileNotFoundError:
+        return []
+
+    valid_resources: List[Dict[str, str]] = []
+    for resource in raw_resources:
+        if not is_published_to(resource, "newsletter"):
+            continue
+        link = str(resource.get("link", "")).strip()
+        resource = dict(resource)
+        if link:
+            available, status_code, final_url = validate_url(link, user_agent, timeout_seconds)
+            if available:
+                resource["link"] = final_url
+            else:
+                print(f"[RESOURCE URL WARNING] {resource.get('title', 'Untitled')}: HTTP {status_code or final_url} -> {link}; se incluye en el boletín")
+        else:
+            print(f"[RESOURCE URL WARNING] {resource.get('title', 'Untitled')}: no tiene URL; se incluye en el boletín")
+        valid_resources.append(resource)
+        print(f"[RESOURCE] {resource.get('title', 'Untitled')}: incluido en el boletín")
+    return valid_resources
 
 
 def source_is_available(url: str, user_agent: str, timeout_seconds: int) -> bool:
@@ -576,16 +608,20 @@ def write_digest(
     path: str,
     source_sections: Optional[Dict[str, str]] = None,
     editorial_cards: Optional[List[Dict[str, str]]] = None,
+    resources: Optional[List[Dict[str, str]]] = None,
 ) -> None:
     lines = []
     lines.append("# Calls Digest (auto)\n")
     lines.append(f"Generated: {datetime.now(timezone.utc).isoformat()}\n")
     editorial_cards = editorial_cards or []
+    resources = resources or []
 
-    def append_editorial_cards() -> None:
-        if not editorial_cards:
+    def append_editorial_cards_and_resources() -> None:
+        if not editorial_cards and not resources:
             return
         lines.append("## Avisos\n")
+        
+        # Append editorial cards
         for card in editorial_cards:
             poster = str(card.get("poster", "") or card.get("image", "") or card.get("poster_url", "")).strip()
             details = str(card.get("details", "")).strip()
@@ -598,6 +634,17 @@ def write_digest(
                 f"  Details: {details}  \n"
                 f"  Label: {card.get('label', 'Ver aviso')}\n"
             )
+        
+        # Append resources
+        for resource in resources:
+            lines.append(
+                f"- RECURSO — {resource['title']}  \n"
+                f"  Type: {resource.get('type', 'Recurso')}  \n"
+                f"  Message: {resource['message']}  \n"
+                f"  Source: {resource['source']}  \n"
+                f"  Link: {resource.get('link', '#')}  \n"
+                f"  Label: {resource.get('label', 'Ver recurso')}\n"
+            )
 
     if df.empty:
         notice = (
@@ -607,7 +654,7 @@ def write_digest(
         for section in ["México", "Internacionales", "Investigadores senior"]:
             lines.append(f"## {section}\n")
             lines.append(f"> {notice}\n")
-        append_editorial_cards()
+        append_editorial_cards_and_resources()
         with open(path, "w", encoding="utf-8") as f:
             f.write("\n".join(lines))
         return
@@ -640,7 +687,7 @@ def write_digest(
                 f"- {dl} ({status}) — {r['title']}  \n  Source: {r['source']}  \n  Link: {r['url']}\n"
             )
 
-    append_editorial_cards()
+    append_editorial_cards_and_resources()
 
     with open(path, "w", encoding="utf-8") as f:
         f.write("\n".join(lines))
@@ -718,11 +765,219 @@ def html_escape(value: str) -> str:
     )
 
 
-def digest_markdown_to_cards(markdown_text: str) -> str:
+_MESES_ES = [
+    "enero", "febrero", "marzo", "abril", "mayo", "junio",
+    "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre",
+]
+
+def formatear_fecha_es(fecha: datetime) -> str:
+    """Ej.: 16 de noviembre de 2026"""
+    return f"{fecha.day} de {_MESES_ES[fecha.month - 1]} de {fecha.year}"
+
+def obtener_fecha_boletin(fecha_boletin: str = "") -> str:
+    fecha_boletin = (fecha_boletin or "").strip()
+    if fecha_boletin:
+        return fecha_boletin
+
+    hoy = formatear_fecha_es(datetime.now())
+    if not sys.stdin.isatty():
+        return hoy
+
+    try:
+        resp = input(f"Fecha del boletín (Enter para '{hoy}'): ").strip()
+    except EOFError:
+        return hoy
+    if not resp:
+        return hoy
+
+    # Acepta 16/11/2026 o 2026-11-16 y la convierte a "16 de noviembre de 2026"
+    for fmt in ("%d/%m/%Y", "%Y-%m-%d"):
+        try:
+            return formatear_fecha_es(datetime.strptime(resp, fmt))
+        except ValueError:
+            pass
+    return resp  # texto libre, por ejemplo "Semana del 16 al 20 de noviembre"
+
+_FS = "'Public Sans',Arial,Helvetica,sans-serif"
+_SH = "0 1px 3px rgba(16,42,67,.06),0 10px 28px rgba(16,42,67,.05)"
+
+SECTION_CONFIG: Dict[str, Dict[str, str]] = {
+    "México": {
+        "id": "mexico",
+        "data_color": "mx",
+        "display": "México",
+        "chip_label": "México",
+        "color": "#006847",
+        "bg": "#e2f1e8",
+        "sec_icon": "<img src=\"https://flagcdn.com/w80/mx.png\" alt=\"\" width=\"32\" style=\"display:block;width:32px;height:auto;border-radius:4px;border:1px solid #ffffff;\">",
+        "chip_icon": "<img src=\"https://flagcdn.com/w80/mx.png\" alt=\"\" width=\"22\" style=\"display:inline-block;vertical-align:middle;margin-right:7px;width:22px;height:auto;border-radius:3px;border:1px solid #e3e6ea;\">",
+        "desc": "Convocatorias nacionales: direcciones de centros públicos, becas, estancias y apoyos a la publicación científica.",
+        "count_suffix": "convocatorias · SECIHTI",
+        "more_label": "Más en México",
+    },
+    "Internacionales": {
+        "id": "internacionales",
+        "data_color": "int",
+        "display": "Internacionales",
+        "chip_label": "Internacionales",
+        "color": "#1f5f6b",
+        "bg": "#e0efef",
+        "sec_icon": "<img src=\"https://flagcdn.com/w80/un.png\" alt=\"\" width=\"32\" style=\"display:block;width:32px;height:auto;border-radius:4px;border:1px solid #ffffff;\">",
+        "chip_icon": "<img src=\"https://flagcdn.com/w80/un.png\" alt=\"\" width=\"22\" style=\"display:inline-block;vertical-align:middle;margin-right:7px;width:22px;height:auto;border-radius:3px;border:1px solid #e3e6ea;\">",
+        "desc": "Programas de la Unión Europea, fundaciones y organismos internacionales abiertos a perfiles de México.",
+        "count_suffix": "convocatorias y programas",
+        "more_label": "Más internacionales",
+    },
+    "Investigadores senior": {
+        "id": "senior",
+        "data_color": "sen",
+        "display": "Investigadores senior",
+        "chip_label": "Investigadores senior",
+        "color": "#8a6d1d",
+        "bg": "#f7ecd0",
+        "sec_icon": "<img src=\"https://flagcdn.com/w80/eu.png\" alt=\"\" width=\"32\" style=\"display:block;width:32px;height:auto;border-radius:4px;border:1px solid #ffffff;\">",
+        "chip_icon": "<img src=\"https://flagcdn.com/w80/eu.png\" alt=\"\" width=\"22\" style=\"display:inline-block;vertical-align:middle;margin-right:7px;width:22px;height:auto;border-radius:3px;border:1px solid #e3e6ea;\">",
+        "desc": "Financiamiento europeo de frontera para trayectorias consolidadas y para quienes están formando su propio grupo.",
+        "count_suffix": "convocatorias · ERC",
+        "more_label": "Otras modalidades del ERC",
+    },
+    "Avisos": {
+        "id": "avisos",
+        "data_color": "av",
+        "display": "Avisos y recursos",
+        "chip_label": "Avisos",
+        "color": "#9b3a2a",
+        "bg": "#fbe9e2",
+        "sec_icon": "<span style=\"display:inline-block;width:32px;height:24px;border-radius:4px;background:#ffffff;color:#9b3a2a;text-align:center;font-size:16px;line-height:24px;\">&#128227;</span>",
+        "chip_icon": "<span style=\"display:inline-block;vertical-align:middle;margin-right:7px;width:22px;height:17px;border-radius:3px;background:#fbe9e2;color:#9b3a2a;text-align:center;font-size:12px;line-height:17px;\">&#128227;</span>",
+        "desc": "Convocatorias internas, exámenes internacionales y herramientas útiles para investigar y comunicar ciencia.",
+        "count_suffix": "avisos",
+        "more_label": "Recursos para investigar y comunicar",
+    },
+}
+
+
+def _tag_html(text: str, kind: str, color: str = "") -> str:
+    base = f"display:inline-block;margin:0 6px 6px 0;padding:4px 10px;border-radius:999px;font-family:{_FS};font-size:12px;font-weight:700;letter-spacing:.4px;line-height:1.4;"
+    if kind == "open":
+        style = base + "background:#dcfce7;color:#166534;"
+        content = "&#9679; " + html_escape(text)
+    elif kind == "accent":
+        style = base + f"background:#ffffff;color:{color};border:1px solid {color};"
+        content = html_escape(text)
+    else:
+        style = base + "background:#ffffff;color:#52606d;border:1px solid #e3e6ea;"
+        content = html_escape(text)
+    return f"<span style=\"{style}\">{content}</span>"
+
+
+def render_boletin_email(markdown_text_or_path: str, template_path: str = "boletin_template_email.html",
+                         dashboard_url: str = "https://smcfesacatlanunam.streamlit.app/",
+                         share_link: str = "", fecha_boletin: str = "",
+                         descripciones_csv: str = "data/descripciones_manuales.csv",
+                         signature_name: str = "Secretaría Académica de Investigación — UIMA",
+                         signature_jo: str = "Dr. Javier Orduz",
+                         signature_institution: str = "FES Acatlán – UNAM",
+                         signature_contact: str = "Teléfono: <a href=\"tel:+525556231750\" style=\"color:#002855;font-weight:700;text-decoration:none;\">(+52) 55 5623 1750</a> · Ext. 38903",
+                         output_path: str = "") -> str:
+    if os.path.exists(markdown_text_or_path):
+        with open(markdown_text_or_path, encoding="utf-8") as f:
+            markdown_text = f.read()
+    else:
+        markdown_text = markdown_text_or_path
+    fecha = obtener_fecha_boletin(fecha_boletin)
+    contenido = digest_markdown_to_cards(markdown_text, dashboard_url=dashboard_url,
+                                         fecha_boletin=fecha, descripciones_csv=descripciones_csv,
+                                         preguntar_fecha=False)
+    with open(template_path, encoding="utf-8") as f:
+        plantilla = f.read()
+    if not share_link:
+        share_link = (
+            "mailto:?subject=" + quote("Boletín de Convocatorias — FES Acatlán", safe="")
+            + "&body=" + quote("Te comparto el Boletín de Convocatorias del Sistema Institucional de Monitoreo:\n\n" + dashboard_url, safe="")
+        ).replace("&", "&amp;")
+    head, sep, body = plantilla.partition("</head>")
+    body = (body
+        .replace("{{FECHA_BOLETIN}}", fecha)
+        .replace("{{DASHBOARD_URL}}", dashboard_url)
+        .replace("{{SHARE_LINK}}", share_link)
+        .replace("{{CONTENT}}", contenido)
+        .replace("{{SIGNATURE_NAME}}", signature_name)
+        .replace("{{SIGNATURE_JO}}", signature_jo)
+        .replace("{{SIGNATURE_INSTITUTION}}", signature_institution)
+        .replace("{{SIGNATURE_CONTACT}}", signature_contact))
+    html_final = head + sep + body
+    if output_path:
+        with open(output_path, "w", encoding="utf-8") as f:
+            f.write(html_final)
+    return html_final
+
+import csv
+import sys
+
+
+def cargar_descripciones_csv(ruta: str, destino: dict) -> None:
+    if not os.path.exists(ruta):
+        return
+    with open(ruta, encoding="utf-8", newline="") as f:
+        for fila in csv.reader(f):
+            if len(fila) >= 2 and fila[0].strip():
+                destino[fila[0].strip()] = fila[1].strip()
+
+def guardar_descripcion_csv(ruta: str, clave: str, descripcion: str) -> None:
+    os.makedirs(os.path.dirname(ruta) or ".", exist_ok=True)
+    with open(ruta, "a", encoding="utf-8", newline="") as f:
+        csv.writer(f).writerow([clave, descripcion])
+
+def digest_markdown_to_cards(markdown_text: str, dashboard_url: str = "", fecha_boletin: str = "", descripciones_csv: str = "data/descripciones_manuales.csv", descripciones_txt: str = "data/descripciones_manuales.txt", preguntar_fecha: bool = True) -> str:
     lines = [line.rstrip() for line in markdown_text.splitlines()]
     sections: List[Dict[str, Any]] = []
     current_section: Optional[Dict[str, Any]] = None
     current_item: Optional[Dict[str, str]] = None
+
+    fecha_resuelta = obtener_fecha_boletin(fecha_boletin) if preguntar_fecha or fecha_boletin else formatear_fecha_es(datetime.now())
+    digest_markdown_to_cards.fecha_boletin = fecha_resuelta  # type: ignore[attr-defined]
+    featured_sections = {"México", "Internacionales", "Investigadores senior"}
+    featured_count = 2
+    descriptions_path = descripciones_txt
+    descripciones_csv_path = descripciones_csv
+    manual_descriptions: Dict[str, str] = {}
+    cargar_descripciones_csv(descripciones_csv_path, manual_descriptions)
+    try:
+        with open(descriptions_path, encoding="utf-8") as descriptions_file:
+            for stored_line in descriptions_file:
+                stored_key, separator, stored_value = stored_line.rstrip("\n").partition("\t")
+                if separator:
+                    manual_descriptions[stored_key] = stored_value
+    except OSError:
+        pass
+
+    def ask_description(section_title: str, position: int, item: Dict[str, str]) -> str:
+        key = item.get("link") or item.get("title") or ""
+        if key in manual_descriptions:
+            return manual_descriptions[key]
+        print(f"\nConvocatoria de {section_title} #{position}: {item.get('title')}")
+        print(f"Enlace: {item.get('link')}")
+        print("Descripción (Enter para omitir): ", end="", flush=True)
+        try:
+            raw = sys.stdin.buffer.readline()
+            answer = raw.decode("utf-8", errors="replace").strip()
+        except (EOFError, OSError):
+            return ""
+        answer = " ".join(answer.split())
+        if not answer:          # no guardar vacíos, para volver a preguntar después
+            return ""
+        manual_descriptions[key] = answer
+        try:
+            with open(descriptions_path, "a", encoding="utf-8") as descriptions_file:
+                descriptions_file.write(f"{key}\t{answer}\n")
+        except OSError:
+            pass
+        try:
+            guardar_descripcion_csv(descripciones_csv_path, key, answer)
+        except OSError:
+            pass
+        return answer
 
     def flush_item() -> None:
         nonlocal current_section, current_item
@@ -755,7 +1010,7 @@ def digest_markdown_to_cards(markdown_text: str) -> str:
                 current_section = {"title": "Convocatorias", "items": []}
                 sections.append(current_section)
 
-            current_item = {"title": "", "source": "", "link": "#", "deadline": "Sin fecha", "status": "Sin información", "message": "", "label": "Ver convocatoria", "kind": "call", "poster": "", "details": ""}
+            current_item = {"title": "", "source": "", "link": "#", "deadline": "Sin fecha", "status": "Sin información", "message": "", "label": "Ver convocatoria", "kind": "call", "poster": "", "details": "", "official": "", "tags": ""}
             remainder = line[2:].strip()
 
             if " — " in remainder:
@@ -818,6 +1073,16 @@ def digest_markdown_to_cards(markdown_text: str) -> str:
                 current_item["details"] = line.replace("Details: ", "", 1).strip()
             continue
 
+        if line.startswith("Official: "):
+            if current_item is not None:
+                current_item["official"] = line.replace("Official: ", "", 1).strip()
+            continue
+
+        if line.startswith("Tags: "):
+            if current_item is not None:
+                current_item["tags"] = line.replace("Tags: ", "", 1).strip()
+            continue
+
         if line.startswith("No items collected yet."):
             current_section = {"title": "Convocatorias", "items": [{"title": "Todavía no hay convocatorias registradas.", "source": "Sistema", "link": "#", "deadline": "Sin fecha", "status": "Sin información"}]}
             sections.append(current_section)
@@ -826,147 +1091,224 @@ def digest_markdown_to_cards(markdown_text: str) -> str:
     flush_item()
 
     if not sections:
-        return "<p style='margin:0;color:#334e68;line-height:1.6;font-size:14px;'>No hay convocatorias para mostrar.</p>"
+        return "<p style=\"margin:0;color:#52606d;line-height:1.6;font-size:15px;\">No hay convocatorias para mostrar.</p>"
 
-    section_ids = {
-        "México": "section-mexico",
-        "Internacionales": "section-internacionales",
-        "Investigadores senior": "section-investigadores-senior",
-        "Avisos": "section-avisos",
-    }
+    def _valid_items(section):
+        return [
+            item for item in section.get("items", [])
+            if (item.get("source") or "").strip()
+            and (item.get("source") or "").strip().lower() not in {"fuente no disponible", "source unavailable", "sin fuente"}
+        ]
+
     visible_sections = [
         section for section in sections
-        if section.get("title", "").strip() in section_ids
+        if section.get("title", "").strip() in SECTION_CONFIG
     ]
-    toc_parts = [
-        "<table role='presentation' width='100%' cellpadding='0' cellspacing='0' border='0' style='border-collapse:collapse;background:#F8FAFC;border:1px solid #D8E1EA;border-radius:14px;margin:0 0 18px 0;'>",
-        "<tr><td style='padding:12px 14px;'>",
-        "<div style='font-size:12px;font-weight:800;color:#334E68;letter-spacing:.2px;margin-bottom:8px;'>Contenido del boletín</div>",
-    ]
+    html_parts: List[str] = []
+    html_parts.append(
+        f"<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"border-collapse:separate;background:#ffffff;border:1px solid #e3e6ea;border-radius:14px;margin:0 0 10px 0;box-shadow:{_SH};\">"
+        "<tr><td align=\"left\" style=\"padding:10px 10px 2px 10px;text-align:left;\">"
+    )
     for section in visible_sections:
         section_title = section.get("title", "").strip()
-        section_color = {
-            "México": "#002855",
-            "Internacionales": "#1F5F6B",
-            "Investigadores senior": "#8A6D1D",
-            "Avisos": "#1F5F6B",
-        }.get(section_title, "#002855")
-        toc_parts.append(
-            f"<a href='#{section_ids[section_title]}' style='display:inline-block;margin:0 12px 4px 0;color:{section_color};text-decoration:none;font-size:13px;font-weight:700;'>{html_escape(section_title)}</a>"
+        cfg = SECTION_CONFIG[section_title]
+        count = len(_valid_items(section))
+        toc_href = f"#{cfg['id']}"
+        html_parts.append(
+            f"<a href=\"{toc_href}\" style=\"display:inline-block;margin:0 8px 8px 0;padding:8px 14px;background:{cfg['bg']};border:1px solid {cfg['color']};border-radius:999px;color:{cfg['color']};text-decoration:none;font-family:{_FS};font-size:14px;font-weight:700;line-height:22px;\">"
+            f"{cfg['chip_icon']}{html_escape(cfg['chip_label'])}"
+            f"<span style=\"display:inline-block;margin-left:7px;background:{cfg['bg']};color:{cfg['color']};border-radius:999px;padding:1px 8px;font-size:12px;font-weight:800;line-height:18px;\">{count}</span></a>"
         )
-    toc_parts.extend(["</td></tr></table>", ""])
-    html_parts: List[str] = toc_parts
+    html_parts.append("</td></tr></table>")
+
     for section in sections:
         title = section.get("title", "").strip()
-        section_colors = {
-            "México": ("#002855", "#E6EEF8"),
-            "Internacionales": ("#1F5F6B", "#E5F2F3"),
-            "Investigadores senior": ("#8A6D1D", "#F8F1D8"),
-            "Avisos": ("#1F5F6B", "#E5F2F3"),
-        }
-        accent_color, accent_background = section_colors.get(title, ("#002855", "#E6EEF8"))
-        if title:
-            html_parts.append(
-                f"<h3 id='{section_ids.get(title, '')}' style='margin:22px 0 12px 0;color:{accent_color};font-size:16px;line-height:1.4;font-weight:700;border-bottom:2px solid {accent_color};padding-bottom:6px;'>"
-                f"{html_escape(title)}</h3>"
-            )
-
+        if title not in SECTION_CONFIG:
+            continue
+        cfg = SECTION_CONFIG[title]
+        color = cfg["color"]
+        bg = cfg["bg"]
         items = section.get("items", [])
         if not items:
             notice = section.get("notice", "").strip()
             if notice:
                 html_parts.append(
-                    f"<p style='margin:0 0 14px 0;color:#475569;line-height:1.6;font-size:14px;'>"
-                    f"{html_escape(notice)}</p>"
+                    f"<p style=\"margin:8px 0 16px 0;font-size:15px;color:#52606d;line-height:1.6;\">{html_escape(notice)}</p>"
                 )
             continue
 
+        valid_items = _valid_items(section)
+        if title in featured_sections:
+            featured_items = valid_items[:featured_count]
+            compact_items = valid_items[featured_count:]
+        else:
+            featured_items = valid_items
+            compact_items = []
+
+        count_text = f"{len(valid_items)} {cfg['count_suffix']}"
         html_parts.append(
-            '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;">'
+            f"<table id=\"{cfg['id']}\" role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"border-collapse:separate;background:{color};border-radius:10px;margin:34px 0 6px 0;\">"
+            f"<tr><td style=\"padding:12px 16px;text-align:left;\">"
+            f"<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"border-collapse:collapse;\"><tr>"
+            f"<td valign=\"middle\" width=\"32\" style=\"padding-right:10px;\">{cfg['sec_icon']}</td>"
+            f"<td valign=\"middle\" style=\"font-family:{_FS};font-size:22px;font-weight:800;color:#ffffff;line-height:1.25;letter-spacing:-.2px;\">{html_escape(cfg['display'])}</td>"
+            f"<td valign=\"middle\" align=\"right\" style=\"font-family:{_FS};font-size:13px;font-weight:700;color:#ffffff;line-height:1.4;padding-left:12px;white-space:nowrap;\">{html_escape(count_text)}</td>"
+            f"</tr></table></td></tr></table>"
+        )
+        sec_desc = section.get("notice", "").strip() or cfg["desc"]
+        html_parts.append(
+            f"<p style=\"margin:8px 0 16px 0;font-family:{_FS};font-size:15px;color:#52606d;line-height:1.6;max-width:640px;\">{html_escape(sec_desc)}</p>"
         )
 
-        for item in items:
+        for position, item in enumerate(featured_items, 1):
             title_text = item.get("title") or "Sin título"
             source_text = (item.get("source") or "").strip()
-            if not source_text or source_text.lower() in {"fuente no disponible", "source unavailable", "sin fuente"}:
-                continue
             link = item.get("link") or "#"
             if not link.startswith(("http://", "https://", "mailto:")):
                 link = "#"
-            deadline_text = item.get("deadline") or "Sin fecha"
-            status_text = item.get("status") or "Sin información"
+            deadline_text = (item.get("deadline") or "Sin fecha").strip()
+            status_text = (item.get("status") or "Sin información").strip()
             message_text = item.get("message") or ""
             action_label = item.get("label") or "Ver convocatoria"
-            metadata_html = (
-                f"<div style='margin-top:8px;font-size:14px;color:#334e68;line-height:1.6;'>"
-                f"{html_escape(message_text)}</div>"
-                if item.get("kind") == "info" and message_text
-                else f"<div style='margin-top:4px;font-size:12px;color:#475569;line-height:1.5;'>"
-                     f"{html_escape(deadline_text)} &nbsp;|&nbsp; {html_escape(status_text)}</div>"
-            )
             details_text = (item.get("details") or "").strip()
+            official_text = (item.get("official") or "").strip()
+            is_info = item.get("kind") == "info"
+            if not details_text and title in featured_sections:
+                details_text = ask_description(title, position, item)
+
+            status_lower = status_text.lower()
+            if "open" in status_lower or "abierta" in status_lower:
+                open_label = "Abierta"
+            elif is_info:
+                open_label = "Participa"
+            elif status_lower not in {"sin información", ""}:
+                open_label = status_text
+            else:
+                open_label = ""
+
+            custom_tags = [t.strip() for t in re.split(r"[|;]", item.get("tags") or "") if t.strip()]
+            tags_parts: List[str] = []
+            if open_label:
+                tags_parts.append(_tag_html(open_label, "open"))
+            if custom_tags:
+                tags_parts.append(_tag_html(custom_tags[0], "accent", color))
+                tags_parts.extend(_tag_html(t, "plain") for t in custom_tags[1:])
+            else:
+                tags_parts.append(_tag_html(title, "accent", color))
+                if source_text:
+                    tags_parts.append(_tag_html(source_text, "plain"))
+            tags_html = "".join(tags_parts)
+
+            official_html = (
+                f"<p style=\"margin:0 0 10px 0;font-family:{_FS};font-size:13px;line-height:1.5;color:#52606d;\">{html_escape(official_text)}</p>"
+                if official_text else ""
+            )
+
+            desc_text = details_text or message_text
+            if is_info and (message_text or details_text):
+                note_inner = ""
+                if message_text:
+                    note_inner = f"<strong style=\"color:#102a43;\">{html_escape(message_text)}</strong>"
+                if details_text:
+                    note_inner += ("<br>" if message_text else "") + html_escape(details_text)
+                desc_html = (
+                    f"<div style=\"background:#ffffff;border:1px solid {color};border-radius:12px;padding:14px 16px;font-family:{_FS};font-size:14.5px;color:#243b53;line-height:1.6;margin:0 0 14px 0;\">{note_inner}</div>"
+                )
+            elif desc_text:
+                desc_html = f"<p style=\"margin:0 0 14px 0;font-family:{_FS};font-size:15.5px;line-height:1.65;color:#243b53;\">{html_escape(desc_text)}</p>"
+            else:
+                desc_html = ""
+
             poster_url = (item.get("poster") or "").strip()
             poster_html = (
-                f"<div style='margin-top:12px;'><img src='{html_escape(poster_url)}' alt='{html_escape(title_text)}' style='display:block;width:100%;max-height:220px;object-fit:cover;border-radius:12px;border:1px solid #D8E1EA;box-shadow:0 8px 18px rgba(15,23,42,0.08);' /></div>"
+                f"<div style=\"margin:0 0 14px 0;\"><img src=\"{html_escape(poster_url)}\" alt=\"{html_escape(title_text)}\" style=\"display:block;width:100%;height:auto;border-radius:12px;border:1px solid #e3e6ea;\" /></div>"
                 if poster_url.startswith(("http://", "https://"))
                 else ""
             )
-            details_html = (
-                f"<div style='margin-top:10px;font-size:14px;color:#334e68;line-height:1.6;'>{html_escape(details_text)}</div>"
-                if details_text
-                else ""
+
+            deadline_missing = deadline_text.lower() in {"sin fecha", ""}
+            if not deadline_missing:
+                deadline_label = deadline_text
+            elif title != "Avisos" and not is_info:
+                deadline_label = "no publicada en la fuente — consúltala en el enlace oficial"
+            else:
+                deadline_label = ""
+            meta_parts: List[str] = []
+            if source_text:
+                meta_parts.append(
+                    f"<span style=\"display:inline-block;margin:0 18px 4px 0;\">Fuente: <b style=\"color:#102a43;font-weight:700;\">{html_escape(source_text)}</b></span>"
+                )
+            if deadline_label:
+                meta_parts.append(
+                    f"<span style=\"display:inline-block;margin:0 18px 4px 0;\">Fecha límite: <b style=\"color:#102a43;font-weight:700;\">{html_escape(deadline_label)}</b></span>"
+                )
+            meta_inner = "".join(meta_parts)
+            meta_html = (
+                f"<div style=\"margin:0 0 12px 0;font-family:{_FS};font-size:13.5px;color:#52606d;line-height:1.5;\">{meta_inner}</div>"
+                if meta_inner else ""
             )
 
             html_parts.append(
-                                """
-                <tr>
-                  <td style="padding:0 0 12px 0;">
-                                        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:separate;border-spacing:0;background:{card_background};background-clip:padding-box;border:1px solid {accent};border-radius:14px;overflow:hidden;">
-                      <tr>
-                        <td style="padding:16px;">
-                                                    <div style="font-size:16px;font-weight:700;color:{accent};line-height:1.4;">{title}</div>
-                          <div style="margin-top:8px;font-size:12px;color:#475569;line-height:1.5;">{source}</div>
-                                                    {metadata}
-                                                    {poster_html}
-                                                    {details_html}
-                          <div style="margin-top:12px;">
-                                                                                                                <a href="{link}" style="display:inline-block;background:{accent};color:#ffffff;text-decoration:none;padding:10px 14px;border-radius:10px;font-size:13px;font-weight:700;line-height:1.4;">{label}</a>
-                          </div>
-                        </td>
-                      </tr>
-                    </table>
-                  </td>
-                </tr>
-                """.format(
-                    title=html_escape(title_text),
-                    source=html_escape(source_text),
-                    deadline=html_escape(deadline_text),
-                    status=html_escape(status_text),
-                    metadata=metadata_html,
-                    poster_html=poster_html,
-                    details_html=details_html,
-                    label=html_escape(action_label),
-                    link=html_escape(link),
-                    accent=accent_color,
-                    card_background=accent_background,
-                )
+                f"<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"border-collapse:separate;background:{bg};border:2px solid {color};border-top:8px solid {color};border-radius:16px;margin:0 0 14px 0;box-shadow:{_SH};\">"
+                f"<tr><td class=\"card-pad\" style=\"padding:22px;text-align:left;\">"
+                f"<div style=\"margin:0 0 6px 0;\">{tags_html}</div>"
+                f"<div style=\"font-family:{_FS};font-size:20px;font-weight:800;color:{color};line-height:1.3;letter-spacing:-.2px;margin:0 0 6px 0;\">{html_escape(title_text)}</div>"
+                f"{official_html}"
+                f"{poster_html}"
+                f"{desc_html}"
+                f"{meta_html}"
+                f"<a href=\"{html_escape(link)}\" target=\"_blank\" rel=\"noopener\" style=\"display:inline-block;background:{color};color:#ffffff;text-decoration:none;padding:10px 18px;border-radius:999px;font-family:{_FS};font-size:13px;font-weight:800;letter-spacing:1px;text-transform:uppercase;line-height:24px;\">{html_escape(action_label)} &rarr;</a>"
+                f"</td></tr></table>"
             )
 
-        html_parts.append("</table>")
+        if compact_items:
+            html_parts.append(
+                f"<p style=\"margin:20px 0 8px 0;font-family:{_FS};font-size:12px;font-weight:800;letter-spacing:1.7px;text-transform:uppercase;color:{color};\">{html_escape(cfg['more_label'])}</p>"
+            )
+            rows_html: List[str] = []
+            for index, item in enumerate(compact_items):
+                compact_title = item.get("title") or "Sin título"
+                compact_link = item.get("link") or "#"
+                if not compact_link.startswith(("http://", "https://", "mailto:")):
+                    compact_link = "#"
+                compact_source = (item.get("source") or "").strip()
+                border_top = "" if index == 0 else "border-top:1px solid #eceef1;"
+                source_cell = (
+                    f"<td class=\"hide-mobile\" valign=\"middle\" align=\"right\" style=\"font-family:{_FS};font-size:12.5px;font-weight:600;color:#7a8a99;white-space:nowrap;padding-left:12px;\">{html_escape(compact_source)}</td>"
+                    if compact_source else ""
+                )
+                rows_html.append(
+                    f"<tr><td style=\"{border_top}padding:12px 16px;height:28px;text-align:left;\">"
+                    f"<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"border-collapse:collapse;\"><tr>"
+                    f"<td valign=\"middle\" style=\"font-family:{_FS};font-size:15px;font-weight:600;line-height:1.45;color:#102a43;\"><a href=\"{html_escape(compact_link)}\" target=\"_blank\" rel=\"noopener\" style=\"color:#102a43;text-decoration:none;font-family:{_FS};font-size:15px;font-weight:600;line-height:1.45;\">{html_escape(compact_title)}</a></td>"
+                    f"{source_cell}"
+                    f"<td valign=\"middle\" align=\"right\" width=\"16\" style=\"padding-left:12px;\"><a href=\"{html_escape(compact_link)}\" target=\"_blank\" rel=\"noopener\" style=\"color:{color};text-decoration:none;font-family:{_FS};font-size:17px;font-weight:800;line-height:1;\">&#8250;</a></td>"
+                    f"</tr></table></td></tr>"
+                )
+            html_parts.append(
+                f"<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"border-collapse:separate;background:{bg};border:2px solid {color};border-radius:16px;margin:0;box-shadow:{_SH};\">"
+                + "".join(rows_html)
+                + "</table>"
+            )
 
-    return "\n".join(html_parts)
-
+    return f"<!-- FECHA_BOLETIN: {fecha_resuelta} -->\n" + "\n".join(html_parts)
 
 def build_rendered_email_html(filepath: str) -> str:
     with open(filepath, "r", encoding="utf-8") as f:
         body_md = f.read()
 
-    html_body = digest_markdown_to_cards(body_md)
+    html_body = digest_markdown_to_cards(
+        body_md,
+        dashboard_url=DASHBOARD_URL,
+        preguntar_fecha=True,
+    )
+    fecha = digest_markdown_to_cards.fecha_boletin   # la fecha que acabas de escribir
 
     template = load_email_template("templates/email_template.html")
     share_link = build_share_email_link(DASHBOARD_URL)
 
     return template \
+        .replace("{{FECHA_BOLETIN}}", fecha) \
         .replace("{{CONTENT}}", html_body) \
         .replace("{{DASHBOARD_URL}}", DASHBOARD_URL) \
         .replace("{{SHARE_LINK}}", share_link) \
@@ -1099,7 +1441,12 @@ def main() -> None:
         s["user_agent"],
         s["timeout_seconds"],
     )
-    write_digest(df, out_md, source_sections, editorial_cards)
+    resources = load_valid_resources(
+        "data/recursos.yaml",
+        s["user_agent"],
+        s["timeout_seconds"],
+    )
+    write_digest(df, out_md, source_sections, editorial_cards, resources)
     conn.close()
 
     print(f"\nDone. Inserted new: {inserted}")
