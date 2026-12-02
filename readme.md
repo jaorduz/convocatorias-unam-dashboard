@@ -1,151 +1,103 @@
-# Sistema de convocatorias
+# Boletín de Convocatorias v2 — Panel local (Streamlit)
 
-Aplicación del Sistema de Convocatorias de la Facultad de Estudios Superiores Acatlán (FES Acatlán), de la Universidad Nacional Autónoma de México (UNAM).
+Sistema Institucional de Monitoreo de Convocatorias, FES Acatlán – UNAM.
+Servicio social. **Local por ahora, luego escalar.**
 
-## Acceso
+- Admin (profesor, dueño final): único que envía el correo.
+- Servicio social (3 personas, trabajo secuencial, no paralelo): prueban y mejoran.
+- Correo de prueba: **Brevo** (gratis 300/día). En prueba solo lista pequeña,
+  **NUNCA a los 1,100 reales**.
+- Diseño de correo ya acordado, sin cambios: fondo blanco, encabezado azul
+  UNAM `#002855` con franjas doradas, 760px centrado, secciones México
+  `#006847/#e2f1e8`, Internacionales `#1f5f6b/#e0efef`, Senior
+  `#8a6d1d/#f7ecd0`, Avisos `#9b3a2a/#fbe9e2`.
+- Lógica separada de la UI (`src/`) para migrar luego a FastAPI sin reescribir.
 
-La aplicación está disponible en:
+## Levantar en local en 5 pasos
 
-[smcfesacatlanunam.streamlit.app](https://smcfesacatlanunam.streamlit.app/)
+1. Clonar / hacer `git pull`:
+   ```bash
+   git clone <URL-del-repo>
+   cd boletin-v2
+   ```
+2. Crear entorno e instalar:
+   ```bash
+   python3 -m venv .venv
+   source .venv/bin/activate        # Windows: .venv\Scripts\activate
+   pip install -r requirements.txt
+   ```
+3. Configurar:
+   ```bash
+   cp .env.example .env
+   # Edita .env: BREVO_API_KEY (vacío = dry-run), TEST_RECIPIENTS,
+   # contraseñas semilla. Sin BREVO_API_KEY no se envía nada.
+   ```
+4. Crear BD y sembrar (3 convocatorias reales del proyecto viejo):
+   ```bash
+   python scripts/seed.py
+   # Si tienes los archivos legacy, primero cópialos a data/legacy/
+   # y corre: python scripts/migrate_legacy.py
+   ```
+5. Levantar el panel:
+   ```bash
+   streamlit run app.py
+   # Abre http://localhost:8501
+   # En la misma red Wi-Fi: streamlit run app.py --server.address 0.0.0.0
+   # y abre http://<IP-de-la-computadora>:8501
+   ```
 
-Abre el enlace para consultar el sistema desde tu navegador. No necesitas instalar software para acceder a la versión publicada.
+Usuarios semilla: `admin` / `admin123` (admin), `colaborador` / `colab123`.
+**Cambiar en el primer arranque.** Ver `docs/TRASPASO.md`.
 
----
+## En Windows / WSL-Debian
 
-# Convocatorias Dashboard & Weekly Digest
+El flujo es el mismo; en WSL usa la terminal de Debian. Los archivos de
+Windows están en `/mnt/c/Users/<usuario>/` y la home de WSL desde Windows
+en `\\wsl$\Debian\home\<usuario>\`. Si `git` no funciona en un lado,
+copia la carpeta directamente (como en ProyectoFinal_Paradigmas).
 
-This project collects funding calls, exposes a Streamlit dashboard, and can send a weekly email digest.
-
-Quick setup
-
-1. Create a virtual environment and install dependencies:
+## Verificación
 
 ```bash
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
+python scripts/verify.py
+# py_compile, seed en BD temporal, vista previa con las 3 semilla
+# (cada una 1 vez, sin placeholders), dry-run de Brevo, regex de fechas.
 ```
 
-2. Provide environment variables (prefer a `.env` file or system env):
-
-- `EMAIL_USER` — sender email address
-- `EMAIL_PASS` — SMTP password or app password
-- Optional: `EMAIL_RECIPIENTS` — comma-separated recipients
-
-Run dashboard locally
-
-```bash
-streamlit run dashboard.py
-```
-
-Send email manually
-
-```bash
-python run.py --send-email
-```
-
-Scheduling weekly (cron)
-
-Edit your crontab (`crontab -e`) and add this line to run every Monday at 09:00 (adjust paths):
+## Estructura
 
 ```
-0 9 * * 1 /Users/lagrange/Documents/GithubIEEE/AgentsJO/public/convocatorias-unam-dashboard/run_send_email.sh >> /tmp/convocatorias_send.log 2>&1
+app.py                    Panel principal + login
+pages/                    Revisión, Vista previa, Campañas, Destinatarios,
+                          Fuentes, Auditoría
+src/
+  models.py               SQLAlchemy: convocatorias, destinatarios, áreas,
+                          divisiones, descripciones, tarjetas, recursos,
+                          usuarios, campañas, envíos, auditoría, trabajos
+  db.py / auth.py         Sesión + auditoría / bcrypt
+  scraper.py              asyncio + httpx, RSS primero, robots, backoff,
+                          deduplicación por URL, trabajos en BD
+  pdf_dates.py            PyMuPDF/pdfplumber, OCR solo si no hay texto,
+                          regex de fechas en español + confianza
+  render.py               Plantilla real + contenido (2 destacadas/sección)
+  emailer.py              Brevo API, dry-run, lotes, baja por destinatario
+  seed.py                 3 descripciones reales del proyecto viejo
+scripts/
+  seed.py / migrate_legacy.py / verify.py
+config/sources.yaml       Fuentes de scraping (SECIHTI, ERC de ejemplo)
+templates/boletin_template_email.html   Plantilla del proyecto viejo
+docs/TRASPASO.md          Checklist de traspaso al profesor
+data/legacy/              Archivos legacy para migrar (no en git)
 ```
 
-Alternatives
+## Qué NO está en git
 
-- On macOS, you can create a `launchd` job instead of cron for better integration.
-- Or embed `APScheduler` into a long-running process if you prefer Python-managed scheduling.
+`.env`, `*.db`, claves de Brevo, contraseñas. Ver `.gitignore`.
 
-Notes
+## Pendiente (no inventado)
 
-- The dashboard improvements include an Altair bar chart and sidebar filters.
-- Keep `EMAIL_PASS` secure (use system keychain or environment configuration in production).
-# Sistema Institucional de Monitoreo de Convocatorias
-### Facultad de Estudios Superiores Acatlán – UNAM
-
-[licenseBDG:](https://img.shields.io/badge/License-CC-orange?style=plastic)
-[license:](https://creativecommons.org/licenses/by-nc-sa/3.0/deed.en)
-
-[mywebsiteBDG]:https://img.shields.io/badge/website-jaorduz.github.io-0abeeb?style=plastic
-[mywebsite]: https://jaorduz.github.io/
-
-[mygithubBDG-jaorduz]: https://img.shields.io/badge/jaorduz-repos-blue?logo=github&label=jaorduz&style=plastic
-[mygithub-jaorduz]: https://github.com/jaorduz/
-
-[mygithubBDG-jaorduc]: https://img.shields.io/badge/jaorduc-repos-blue?logo=github&label=jaorduc&style=plastic
-[mygithub-jaorduc]: https://github.com/jaorduc/
-
-[myXprofileBDG]: https://img.shields.io/static/v1?label=Follow&message=jaorduc&color=2ea44f&style=plastic&logo=X&logoColor=black
-[myXprofile]:https://twitter.com/jaorduc
-
-
-[![website - jaorduz.github.io][mywebsiteBDG]][mywebsite]
-[![Github][mygithubBDG-jaorduz]][mygithub-jaorduz]
-[![Github][mygithubBDG-jaorduc]][mygithub-jaorduc]
-[![Follow @jaorduc][myXprofileBDG]][myXprofile]
-
-
-![Version](https://img.shields.io/badge/version-1.0.0-blue)
-![Python](https://img.shields.io/badge/python-3.11-blue)
-![License](https://img.shields.io/badge/license-MIT-green)
-![Status](https://img.shields.io/badge/status-stable-success)
-
-[![DOI](https://zenodo.org/badge/1164379177.svg)](https://doi.org/10.5281/zenodo.19857397)
-
-
----
-
-<p style="text-align:right; font-family:verdana;"><a href="mywebsiteBDG" style="color:#3364ff; text-decoration:none;">@Javier Orduz</a></p>
-
----
-Este repositorio contiene la información sobre el sitio [Sistema Institucional de Monitoreo de Convocatorias-FESAc-UNAM](https://smcfesacatlanunam.streamlit.app/)
-
-
-<!-- ## Contents
-1. [Introduction](#intro)
-1. [Installing](#installing)
-1. [References](#references) -->
-
-
-# Convocatorias UNAM Dashboard (Interno)
-
-Sistema automatizado para recolectar, normalizar, almacenar y publicar convocatorias (call for proposals/solicitations) con foco en México (español) y fuentes internacionales selectas.
-
-## Componentes
-- `run.py`: scraper + normalizador + SQLite + export (CSV/MD) + envío de correo (opcional).
-- `sources.yaml`: listado de fuentes (HTML/RSS).
-- `config.yaml`: keywords y settings (timeouts, max items, rutas de salida, etc.).
-- `data/calls.csv`: dataset para el dashboard.
-- `data/digest.md`: digest para correo.
-- `dashboard.py`: Streamlit dashboard.
-- `data/areas_estrategicas.csv`: keywords/pesos por línea estratégica.
-- `data/divisiones_academicas.csv`: mapeo área → división.
-
-## Avisos y recursos
-La opción 7 de `run_menu.sh` agrupa la administración de avisos y recursos. Para agregar, editar, eliminar o archivar un elemento, se selecciona el tipo de contenido, la acción y los canales de publicación: dashboard, boletín o ambos. El archivo de avisos archivados es `data/archive/avisos.yaml` y el de recursos archivados es `data/archive/recursos.yaml`; los elementos archivados dejan de aparecer en el dashboard y el boletín.
-
-Los registros nuevos guardan sus canales en `publish_to`, por ejemplo `publish_to: [dashboard, newsletter]`. Los archivos `data/editorial_cards.yaml` y `data/recursos.yaml` que todavía no tienen ese campo se consideran publicados en ambos canales. Para incluir un aviso en el boletín se requiere una URL web; un póster por sí solo no es suficiente.
-
-## Requisitos
-Python 3.11 recomendado (conda o venv).
-Dependencias en `requirements.txt`.
-
-## Setup local (Conda)
-```bash
-conda create -n calls-agent python=3.11 -y
-conda activate calls-agent
-pip install -r requirements.txt
-
-
-```bibtex
-@software{orduz_SIMC_2026,
-  author       = {Orduz, Javier},
-  title        = {{SIMC}: Sistema de Institucional de Monitoreo de Convocatorias},
-  year         = 2026,
-  version      = {1.0.0},
-  publisher    = {Zenodo},
-  doi          = {10.5281/zenodo.19857397},
-  url          = {https://doi.org/10.5281/zenodo.19857397}
-}
-```
+- `BREVO_API_KEY` real y remitente verificado en Brevo.
+- Archivos legacy reales (`data/legacy/` está vacío en esta entrega).
+- Credenciales del admin y 2FA del profesor (ver `docs/TRASPASO.md`).
+- Tesseract instalado solo si hay PDFs escaneados (si no, el extractor
+  avisa `sin_texto` y la fecha queda en revisión).

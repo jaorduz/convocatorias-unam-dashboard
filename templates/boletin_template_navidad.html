@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="supported-color-schemes" content="light">
+  <title>Boletín Navideño de Convocatorias — FES Acatlán UNAM</title>
+  <!--
+    PLANTILLA NAVIDEÑA — solo para el último boletín del año.
+    Misma estructura que boletin_template_email.html (ancho 760px,
+    tablas + estilos inline, sin variables CSS ni scripts), con:
+    - Fondo general crema #fdf8ec (nieve del mock)
+    - Encabezado azul UNAM #002855 con estrellas doradas, título
+      "Edición Especial de Fin de Año — Convocatorias" y línea
+      "BOLETÍN NAVIDEÑO · Diciembre 2026"
+    - Botón rojo #a31621 "Ver dashboard completo"
+    - Franja de nieve blanca + franjas roja y dorada bajo el encabezado
+    - El resto (secciones, tarjetas, firma) lo genera Python en
+      CONTENT; en modo navideño las tarjetas llevan marco rojo +
+      dorado, tag con arbolito y botón rojo.
+
+    Placeholders (los mismos que la plantilla normal):
+      FECHA_BOLETIN, BANNER_NAVIDAD, DASHBOARD_URL, SHARE_LINK,
+      CONTENT, SIGNATURE_NAME, SIGNATURE_JO, SIGNATURE_INSTITUTION,
+      SIGNATURE_CONTACT
+  -->
+  <style>
+    body, table, td, a { -webkit-text-size-adjust: 100%; -ms-text-size-adjust: 100%; }
+    table, td { mso-table-lspace: 0pt; mso-table-rspace: 0pt; }
+    img { border: 0; outline: none; text-decoration: none; }
+    @media only screen and (max-width: 620px) {
+      .email-shell { width: 100% !important; }
+      .mobile-padding { padding-left: 12px !important; padding-right: 12px !important; }
+      .stack-column { display: block !important; width: 100% !important; }
+      .stack-center { text-align: center !important; }
+    }
+  </style>
+</head>
+<body style="margin:0;padding:0;background-color:#fdf8ec;font-family:Arial,Helvetica,sans-serif;color:#243b53;font-size:16px;line-height:1.6;" bgcolor="#fdf8ec">
+
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;background-color:#fdf8ec;">
+    <tr>
+      <td align="center" style="padding:28px 18px;">
+        <table class="email-shell" role="presentation" width="760" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;width:760px;max-width:760px;background-color:#fdf8ec;">
+
+          <!-- Encabezado navideño -->
+          <tr>
+            <td class="mobile-padding" style="background-color:#002855;border-top:8px solid #b38e2d;padding:26px 28px 0 28px;border-radius:14px 14px 0 0;color:#e8eef5;">
+              <div style="text-align:center;color:#e3c46d;font-size:16px;letter-spacing:10px;line-height:1;">★&nbsp;❄&nbsp;★&nbsp;❄&nbsp;★</div>
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;margin-top:18px;">
+                <tr>
+                  <td class="stack-column" width="260" valign="middle" style="padding-right:16px;">
+                    <img src="https://i.imgur.com/oDE7lx3.png" alt="FES Acatlán — Facultad de Estudios Superiores Acatlán, UNAM" width="252" height="60" style="display:block;border:0;outline:none;text-decoration:none;width:252px;height:60px;">
+                  </td>
+                  <td class="stack-column stack-center" valign="middle" style="padding-left:14px;border-left:2px solid #b38e2d;">
+                    <div style="font-size:11px;font-weight:800;letter-spacing:3px;text-transform:uppercase;color:#e3c46d;line-height:1.4;">FES Acatlán – UNAM</div>
+                    <div style="font-family:Georgia,'Times New Roman',Times,serif;font-size:17px;line-height:1.35;color:#ffffff;margin-top:3px;">Sistema Institucional de Monitoreo de Convocatorias</div>
+                    <div style="font-size:12px;font-weight:800;letter-spacing:2px;text-transform:uppercase;color:#e3c46d;line-height:1.4;margin-top:8px;">Boletín navideño · Diciembre 2026</div>
+                  </td>
+                </tr>
+              </table>
+              <div style="font-family:Georgia,'Times New Roman',Times,serif;font-size:40px;font-weight:700;line-height:1.15;color:#ffffff;margin:24px 0 16px;">Edición Especial<br><span style="color:#e3c46d;">de Fin de Año — Convocatorias</span></div>
+              <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;">
+                <tr>
+                  <td style="padding:0 12px 0 0;">
+                    <span style="display:inline-block;background:#ffffff;color:#002855;padding:8px 16px;border-radius:999px;font-size:14px;font-weight:700;line-height:1.2;">{{FECHA_BOLETIN}}</span>
+                  </td>
+                  <td>
+                    <a href="{{DASHBOARD_URL}}" style="background:#a31621;color:#ffffff;padding:10px 18px;border-radius:999px;text-decoration:none;font-weight:700;font-size:15px;display:inline-block;line-height:1.2;">Ver dashboard completo ↗</a>
+                  </td>
+                </tr>
+              </table>
+              <div style="text-align:center;color:#d5dfea;font-size:15px;letter-spacing:6px;line-height:1;margin:22px 0 0 0;">❄&nbsp;&nbsp;❄&nbsp;&nbsp;❄</div>
+            </td>
+          </tr>
+
+          <!-- Nieve + franjas roja y dorada -->
+          <tr>
+            <td style="padding:0;background-color:#fdf8ec;">
+              <div style="background:#ffffff;height:12px;border-radius:0 0 14px 14px;font-size:0;line-height:0;">&nbsp;</div>
+              <div style="background:#a31621;height:6px;font-size:0;line-height:0;margin-top:4px;">&nbsp;</div>
+              <div style="background:#b38e2d;height:3px;font-size:0;line-height:0;">&nbsp;</div>
+            </td>
+          </tr>
+
+          <!-- Contenido generado por Python -->
+          <tr>
+            <td style="padding:18px 18px 0 18px;background-color:#fdf8ec;">
+              {{BANNER_NAVIDAD}}
+              {{CONTENT}}
+            </td>
+          </tr>
+
+          <!-- Firma -->
+          <tr>
+            <td style="padding:44px 18px 0 18px;background-color:#fdf8ec;">
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:separate;background-color:#fdf6dd;border:2px solid #8a6d1d;border-top:8px solid #b38e2d;border-radius:16px;">
+                <tr>
+                  <td style="padding:20px 22px;">
+                    <div style="font-family:Georgia,'Times New Roman',Times,serif;font-size:18px;font-weight:700;color:#102a43;line-height:1.35;">{{SIGNATURE_NAME}}</div>
+                    <div style="margin-top:4px;font-size:15px;color:#243b53;line-height:1.5;">{{SIGNATURE_JO}}</div>
+                    <div style="font-size:13px;color:#52606d;line-height:1.5;">{{SIGNATURE_INSTITUTION}}</div>
+                    <div style="margin-top:12px;padding-top:12px;border-top:1px solid #eceef1;font-size:14px;color:#52606d;line-height:1.5;">{{SIGNATURE_CONTACT}}</div>
+                    <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;margin-top:16px;">
+                      <tr>
+                        <td style="padding:0 10px 0 0;">
+                          <a href="{{DASHBOARD_URL}}" style="background:#002855;color:#ffffff;padding:10px 18px;border-radius:10px;text-decoration:none;font-weight:700;font-size:15px;display:inline-block;line-height:1.2;">Abrir el dashboard</a>
+                        </td>
+                        <td>
+                          <a href="{{SHARE_LINK}}" style="background:#ffffff;color:#102a43;border:1px solid #e3e6ea;padding:10px 18px;border-radius:10px;text-decoration:none;font-weight:700;font-size:15px;display:inline-block;line-height:1.2;">Compartir este boletín</a>
+                        </td>
+                      </tr>
+                    </table>
+                  </td>
+                </tr>
+              </table>
+              <p style="margin:16px 0 0 0;text-align:center;font-size:12px;line-height:1.6;color:#7a8a99;padding:0 8px;">
+                Este boletín fue generado por el Sistema Institucional de Monitoreo de Convocatorias.<br>
+                Las fechas límite y requisitos oficiales son los publicados en cada enlace. Si no deseas recibirlo, actualiza la lista de destinatarios en el panel del sistema o contacta a la Secretaría Académica.
+              </p>
+            </td>
+          </tr>
+
+        </table>
+      </td>
+    </tr>
+  </table>
+
+</body>
+</html>

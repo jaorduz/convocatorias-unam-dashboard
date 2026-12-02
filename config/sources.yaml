@@ -1,0 +1,521 @@
+# Fuentes configurables. Añade una fuente sin tocar código.
+# Formato (el que usa Alex):
+#   name: nombre que se ve en Revisión como fuente
+#   type: html (lista de enlaces) | wp_json | pagina_unica
+#   url: página a revisar
+#   newsletter_section: México | Internacionales | Investigadores senior | Avisos
+#   include_if_url_contains: el enlace se guarda solo si su URL contiene
+#     alguna de estas palabras (en minúsculas). Son subcadenas de la URL,
+#     no del título: una frase con espacios casi nunca aparece en una URL.
+# Campos internos equivalentes (también se aceptan): seccion,
+# palabras_clave_url, palabras_clave_titulo.
+#
+# SECIHTI: la fuente que realmente trae convocatorias es la de wp_json
+# (API de WordPress). https://secihti.mx/convocatorias/ hoy solo muestra
+# "La convocatoria se publicará próximamente", sin enlaces: 0 resultados
+# ahí es correcto, no un fallo del selector. Se deja la fuente html
+# porque Alex la pidió, pero la que alimenta la base es wp_json.
+# ERC: /apply-grant/starting-grant es UNA página informativa, no
+# un listado; el listado de calls abiertas está en /homepage.
+fuentes:
+  - nombre: SECIHTI
+    tipo: wp_json
+    url: https://secihti.mx/wp-json/wp/v2/convocatoria?per_page=20&orderby=date&order=desc&status=publish
+    seccion: México
+  - nombre: ERC
+    tipo: lista
+    url: https://erc.europa.eu/homepage
+    seccion: Investigadores senior
+    # Solo las páginas de cada grant. Sin palabras_clave_titulo:
+    # "ERC" aparece en casi todos los enlaces del menú y metía
+    # 20+ páginas de navegación (About, dashboard, etc.).
+    palabras_clave_url: ["apply-grant/starting-grant", "apply-grant/consolidator-grant", "apply-grant/advanced-grant", "apply-grant/synergy-grant", "apply-grant/erc-plus-grant", "apply-grant/proof-of-concept"]
+  - nombre: ERC Starting Grant
+    tipo: pagina_unica
+    url: https://erc.europa.eu/apply-grant/starting-grant
+    seccion: Investigadores senior
+    titulo: ERC Starting Grant
+  - name: SECIHTI Mexico Convocatorias
+    type: html
+    url: https://secihti.mx/convocatorias/
+    newsletter_section: México
+    include_if_url_contains:
+    - convocatoria
+    - ciencia
+    - humanidades
+    - investigacion
+    - proyecto
+    - apoyo
+    - '2026'
+  - name: SECIHTI Mexico
+    type: html
+    url: https://secihti.mx/secihti/
+    newsletter_section: México
+    include_if_url_contains:
+    - convocatoria
+    - ciencia
+    - humanidades
+    - investigacion
+    - proyecto
+    - apoyo
+  - name: DGAPA UNAM Fortalecimiento a la Docencia
+    type: html
+    url: https://dgapa.unam.mx/index.php/fortalecimiento-a-la-docencia
+    newsletter_section: México
+    include_if_url_contains:
+    - convocatoria
+    - apoyo
+    - proyecto
+    - docencia
+    - investigacion
+  - name: DGAPA UNAM Impulso a la Investigación
+    type: html
+    url: https://dgapa.unam.mx/index.php/impulso-a-la-investigacion
+    newsletter_section: México
+    include_if_url_contains:
+    - convocatoria
+    - apoyo
+    - proyecto
+    - investigacion
+    - papiit
+  - name: COMECYT Estado de México
+    type: html
+    url: https://comecyt.edomex.gob.mx/node/232
+    newsletter_section: México
+    include_if_url_contains:
+    - convocatoria
+    - apoyo
+    - investigacion
+    - ciencia
+    - proyecto
+    - beca
+  - name: Amazon Science Research Awards
+    type: html
+    url: https://www.amazon.science/research-awards/call-for-proposals
+    newsletter_section: Internacionales
+    include_if_url_contains:
+    - research
+    - award
+    - call
+    - proposal
+    - funding
+  - name: Mitacs Globalink Research Award
+    type: html
+    url: https://www.mitacs.ca/our-programs/globalink-research-award/
+    newsletter_section: Internacionales
+    include_if_url_contains:
+    - research
+    - award
+    - program
+    - funding
+    - globalink
+  - name: Mitacs Programs and Resources
+    type: html
+    url: https://www.mitacs.ca/programs-resources/programs/
+    newsletter_section: Internacionales
+    include_if_url_contains:
+    - research
+    - program
+    - award
+    - funding
+    - globalink
+  - name: Lupus Research Alliance Funding Opportunities
+    type: html
+    url: https://www.lupusresearch.org/for-researchers/funding-opportunities/
+    newsletter_section: Internacionales
+    include_if_url_contains:
+    - research
+    - funding
+    - grant
+    - award
+    - opportunity
+  - name: Lupus Research Alliance for Researchers
+    type: html
+    url: https://www.lupusresearch.org/for-researchers/
+    newsletter_section: Internacionales
+    include_if_url_contains:
+    - research
+    - funding
+    - grant
+    - award
+    - opportunity
+  - name: UNESCO International Fund for Cultural Diversity
+    type: html
+    url: https://www.unesco.org/creativity/en/ifcd/apply
+    newsletter_section: Internacionales
+    include_if_url_contains:
+    - ifcd
+    - apply
+    - funding
+    - project
+    - culture
+    - grant
+  - name: European Research Council
+    type: html
+    url: https://erc.europa.eu/apply-grant
+    newsletter_section: Investigadores senior
+    include_if_url_contains:
+    - call
+    - funding
+    - grant
+    - erc
+    - deadline
+    - research
+  - name: Marie Sklodowska-Curie Actions
+    type: html
+    url: https://marie-sklodowska-curie-actions.ec.europa.eu/actions/postdoctoral-fellowships
+    newsletter_section: Internacionales
+    include_if_url_contains:
+    - call
+    - funding
+    - fellowship
+    - postdoctoral
+    - deadline
+    - research
+  - name: SSHRC Canada Funding Programs
+    type: html
+    url: https://sshrc-crsh.canada.ca/en/funding/opportunities.aspx
+    newsletter_section: Internacionales
+    include_if_url_contains:
+    - funding
+    - program
+    - grant
+    - research
+    - partnership
+    - deadline
+  - name: PAPIME 2027
+    type: html
+    url: https://dgapa.unam.mx/index.php/fortalecimiento-a-la-docencia/papime
+    newsletter_section: México
+    include_if_url_contains:
+    - PAPIME
+    - Educacion
+    - Innovar
+    - proyectos
+    - convocatorias nacionales
+    - UNAM
+    - call
+    - funding
+    - grant
+  - name: BBVA Mexico
+    type: html
+    url: https://www.fundacionbbva.mx/
+    newsletter_section: México
+    include_if_url_contains:
+    - convocatoria
+    - investigacion
+    - proyecto
+    - funds
+    - support
+    - '2027'
+  - name: European Commission
+    type: html
+    url: https://ec.europa.eu/info/funding-tenders/opportunities/portal/screen/opportunities/calls-for-proposals?isExactMatch=true&status=31094501,31094502,31094503&order=DESC&pageNumber=1&pageSize=50&sortBy=startDate
+    newsletter_section: Internacionales
+    include_if_url_contains:
+    - convocatorias
+    - investigacion
+    - research
+    - proyectos
+    - fundings
+    - grants
+    - proposals
+
+# --- Segunda tanda (28 de noviembre). (*) = prioritaria según Alex. ---
+  - name: Rizoma SECIHTI
+    type: html
+    url: https://rizoma.secihti.mx/
+    newsletter_section: México
+    include_if_url_contains:
+    - convocatoria
+    - ciencia
+    - investigacion
+    - proyecto
+    - apoyo
+  - name: Registro SECIHTI
+    type: html
+    url: https://registro.secihti.mx/
+    newsletter_section: México
+    include_if_url_contains:
+    - convocatoria
+    - registro
+    - apoyo
+    - investigacion
+    - beca
+  - name: AMEXCID
+    type: html
+    url: https://www.gob.mx/amexcid
+    newsletter_section: México
+    include_if_url_contains:
+    - convocatoria
+    - beca
+    - cooperacion
+    - investigacion
+    - proyecto
+  - name: Diario Oficial de la Federación
+    type: html
+    url: https://www.dof.gob.mx/
+    newsletter_section: México
+    include_if_url_contains:
+    - convocatoria
+    - acuerdo
+    - programa
+  - name: FIDERH
+    type: html
+    url: https://www.fiderh.org.mx/
+    newsletter_section: México
+    include_if_url_contains:
+    - convocatoria
+    - beca
+    - credito
+    - financiamiento
+  - name: Academia Mexicana de Ciencias
+    type: html
+    url: https://amc.edu.mx/convocatorias/
+    # Antes la homepage (3 ítems). La página de convocatorias trae
+    # las reales (~20), pero mezcla años: hay de 2024/2025 ya
+    # cerradas. El colaborador descarta las vencidas en Revisión.
+    newsletter_section: México
+    include_if_url_contains:
+    - convocatoria
+    - premio
+    - beca
+    - investigacion
+    - ciencia
+  - name: ANUIES
+    type: html
+    url: https://www.anuies.mx/
+    newsletter_section: México
+    include_if_url_contains:
+    - convocatoria
+    - beca
+    - programa
+    - investigacion
+  - name: Gaceta UNAM
+    type: html
+    url: https://www.gaceta.unam.mx/
+    newsletter_section: México
+    include_if_url_contains:
+    - convocatoria
+    - beca
+    - premio
+    - concurso
+  - name: DGAPA UNAM
+    type: html
+    url: https://dgapa.unam.mx/
+    newsletter_section: México
+    include_if_url_contains:
+    - convocatoria
+    - apoyo
+    - proyecto
+    - docencia
+    - investigacion
+    - papiit
+    - papime
+  - name: UNAM Internacional
+    type: html
+    url: https://www.unaminternacional.unam.mx/
+    newsletter_section: México
+    include_if_url_contains:
+    - convocatoria
+    - beca
+    - intercambio
+    - movilidad
+    - programa
+  - name: Becas UNAM
+    type: html
+    url: https://www.becas.unam.mx/
+    newsletter_section: México
+    include_if_url_contains:
+    - convocatoria
+    - beca
+    - apoyo
+    - programa
+  - name: Fundación UNAM
+    type: html
+    url: https://www.fundacionunam.org.mx/
+    newsletter_section: México
+    include_if_url_contains:
+    - convocatoria
+    - beca
+    - apoyo
+    - programa
+  - name: Posgrado UNAM
+    type: html
+    url: https://www.posgrado.unam.mx/
+    newsletter_section: México
+    include_if_url_contains:
+    - convocatoria
+    - beca
+    - programa
+    - admision
+  - name: CIC UNAM
+    type: html
+    url: https://www.cic.unam.mx/
+    newsletter_section: México
+    include_if_url_contains:
+    - convocatoria
+    - investigacion
+    - beca
+    - programa
+  - name: FES Acatlán UNAM
+    type: html
+    url: https://www.acatlan.unam.mx/
+    newsletter_section: México
+    include_if_url_contains:
+    - convocatoria
+    - beca
+    - programa
+    - investigacion
+  - name: COMEXUS Fulbright García Robles
+    type: html
+    url: https://www.comexus.org.mx/
+    newsletter_section: Internacionales
+    include_if_url_contains:
+    - convocatoria
+    - beca
+    - scholarship
+    - program
+    - fulbright
+  - name: DAAD Alemania
+    type: html
+    url: https://www.daad.de/es/
+    newsletter_section: Internacionales
+    include_if_url_contains:
+    - beca
+    - scholarship
+    - funding
+    - program
+    - convocatoria
+  - name: Chevening México
+    type: pagina_unica
+    url: https://www.chevening.org/mexico/
+    # Antes la homepage como lista: traía 11 subpáginas de ayuda
+    # ("Application guidance", "Who can apply?"...) para una sola
+    # beca. Como página única entra 1 ítem: la beca Chevening.
+    titulo: Chevening México — Becas para estudiar en Reino Unido
+    newsletter_section: Internacionales
+  - name: Campus France México
+    type: html
+    url: https://www.mexique.campusfrance.org/
+    newsletter_section: Internacionales
+    include_if_url_contains:
+    - bourse
+    - beca
+    - scholarship
+    - programme
+    - etudes
+  - name: Erasmus+
+    type: html
+    url: https://erasmus-plus.ec.europa.eu/
+    newsletter_section: Internacionales
+    include_if_url_contains:
+    - call
+    - funding
+    - programme
+    - opportunity
+    - project
+  - name: Fundación Carolina
+    type: html
+    url: https://www.fundacioncarolina.es/
+    newsletter_section: Internacionales
+    include_if_url_contains:
+    - convocatoria
+    - beca
+    - programa
+    - scholarship
+  - name: Türkiye Burslari
+    type: html
+    url: https://www.turkiyeburslari.gov.tr/
+    newsletter_section: Internacionales
+    include_if_url_contains:
+    - scholarship
+    - application
+    - program
+    - burs
+  - name: OEA
+    type: html
+    url: https://www.oas.org/
+    newsletter_section: Internacionales
+    include_if_url_contains:
+    - scholarship
+    - beca
+    - fellowship
+    - program
+    - convocatoria
+  - name: Rotary
+    type: html
+    url: https://www.rotary.org/
+    newsletter_section: Internacionales
+    include_if_url_contains:
+    - scholarship
+    - grant
+    - fellowship
+    - program
+    - funding
+  - name: Fundación la Caixa
+    type: html
+    url: https://fundacionlacaixa.org/
+    newsletter_section: Internacionales
+    include_if_url_contains:
+    - convocatoria
+    - beca
+    - scholarship
+    - programa
+    - fellowship
+  - name: ERC Europa
+    type: html
+    url: https://erc.europa.eu/
+    newsletter_section: Investigadores senior
+    include_if_url_contains:
+    - apply-grant
+    - call
+    - funding
+    - grant
+  - name: Mitacs
+    type: html
+    url: https://www.mitacs.ca/
+    newsletter_section: Internacionales
+    include_if_url_contains:
+    - research
+    - program
+    - award
+    - funding
+    - globalink
+  - name: Vanier Canada
+    type: html
+    url: https://vanier.gc.ca/
+    newsletter_section: Internacionales
+    include_if_url_contains:
+    - scholarship
+    - program
+    - funding
+    - award
+  - name: Fundación Humboldt
+    type: html
+    url: https://www.humboldt-foundation.de/
+    newsletter_section: Internacionales
+    include_if_url_contains:
+    - fellowship
+    - funding
+    - program
+    - stipendium
+  - name: CLACSO
+    type: html
+    url: https://www.clacso.org/
+    newsletter_section: Internacionales
+    include_if_url_contains:
+    - convocatoria
+    - beca
+    - investigacion
+    - programa
+    - premio
+  - name: CONAHEC
+    type: html
+    url: https://conahec.org/
+    newsletter_section: Internacionales
+    include_if_url_contains:
+    - program
+    - scholarship
+    - conference
+    - research

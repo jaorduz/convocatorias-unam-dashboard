@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="supported-color-schemes" content="light">
+  <title>Boletín de Convocatorias — FES Acatlán UNAM</title>
+  <!--
+    PLANTILLA PARA CORREO — mismo diseño del archivo subido
+    (Boletín de Convocatorias.html), traducido a correo.
+
+    Misma paleta, mismas medidas, mismo orden:
+    - Fondo general blanco #ffffff, color-scheme light only
+    - Encabezado azul UNAM sólido #002855, franjas doradas #b38e2d de 8px,
+      logo Imgur, "FES Acatlán – UNAM" en dorado #e3c46d,
+      "Sistema Institucional de Monitoreo de Convocatorias" en blanco
+    - Ancho centrado 760px, .wrap con padding 18px
+    - Botón dorado #b38e2d, texto #14100a
+    - Firma .sign: fondo #fdf6dd, borde #8a6d1d, franja superior #b38e2d
+    - Tarjetas, secciones y filas las genera digest_markdown_to_cards_email.py
+      en CONTENT, con los mismos colores por sección:
+        México #006847 / fondo #e2f1e8
+        Internacionales #1f5f6b / fondo #e0efef
+        Investigadores senior #8a6d1d / fondo #f7ecd0
+        Avisos #9b3a2a / fondo #fbe9e2
+
+    Diferencias obligadas para correo (Gmail / Outlook):
+    - Sin variables CSS var(--...), sin <script>, sin position:sticky,
+      sin Google Fonts (se usan Georgia / Arial, que ya eran el fallback),
+      sin linear-gradient, sin object-fit. Todo va en estilos inline
+      y en tablas, que es lo que el correo sí respeta.
+    - Sin buscador ni formularios.
+
+    Placeholders:
+      FECHA_BOLETIN, DASHBOARD_URL, SHARE_LINK, CONTENT,
+      SIGNATURE_NAME, SIGNATURE_JO, SIGNATURE_INSTITUTION,
+      SIGNATURE_CONTACT
+  -->
+  <style>
+    body, table, td, a { -webkit-text-size-adjust: 100%; -ms-text-size-adjust: 100%; }
+    table, td { mso-table-lspace: 0pt; mso-table-rspace: 0pt; }
+    img { border: 0; outline: none; text-decoration: none; }
+    @media only screen and (max-width: 620px) {
+      .email-shell { width: 100% !important; }
+      .mobile-padding { padding-left: 12px !important; padding-right: 12px !important; }
+      .stack-column { display: block !important; width: 100% !important; }
+      .stack-center { text-align: center !important; }
+    }
+  </style>
+</head>
+<body style="margin:0;padding:0;background-color:#ffffff;font-family:Arial,Helvetica,sans-serif;color:#243b53;font-size:16px;line-height:1.6;" bgcolor="#ffffff">
+
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;background-color:#ffffff;">
+    <tr>
+      <td align="center" style="padding:28px 18px;">
+        <table class="email-shell" role="presentation" width="760" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;width:760px;max-width:760px;background-color:#ffffff;">
+
+          <!-- Encabezado -->
+          <tr>
+            <td class="mobile-padding" style="background-color:#002855;border-top:8px solid #b38e2d;border-bottom:8px solid #b38e2d;padding:26px 28px;border-radius:14px 14px 0 0;color:#e8eef5;">
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;">
+                <tr>
+                  <td class="stack-column" width="260" valign="middle" style="padding-right:16px;">
+                    <img src="https://i.imgur.com/oDE7lx3.png" alt="FES Acatlán — Facultad de Estudios Superiores Acatlán, UNAM" width="252" height="60" style="display:block;border:0;outline:none;text-decoration:none;width:252px;height:60px;">
+                  </td>
+                  <td class="stack-column stack-center" valign="middle" style="padding-left:14px;border-left:2px solid #b38e2d;">
+                    <div style="font-size:11px;font-weight:800;letter-spacing:3px;text-transform:uppercase;color:#e3c46d;line-height:1.4;">FES Acatlán – UNAM</div>
+                    <div style="font-family:Georgia,'Times New Roman',Times,serif;font-size:17px;line-height:1.35;color:#ffffff;margin-top:3px;">Sistema Institucional de Monitoreo de Convocatorias</div>
+                  </td>
+                </tr>
+              </table>
+              <div style="font-family:Georgia,'Times New Roman',Times,serif;font-size:40px;font-weight:700;line-height:1.15;color:#ffffff;margin:24px 0 16px;">Boletín Semanal<br><span style="color:#e3c46d;">de Convocatorias</span></div>
+              <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;">
+                <tr>
+                  <td style="padding:0 12px 0 0;">
+                    <span style="display:inline-block;background:#ffffff;color:#002855;padding:8px 16px;border-radius:999px;font-size:14px;font-weight:700;line-height:1.2;">{{FECHA_BOLETIN}}</span>
+                  </td>
+                  <td>
+                    <a href="{{DASHBOARD_URL}}" style="background:#b38e2d;color:#14100a;padding:10px 18px;border-radius:999px;text-decoration:none;font-weight:700;font-size:15px;display:inline-block;line-height:1.2;">Ir al Dashboard &rarr;</a>
+                  </td>
+                </tr>
+              </table>
+              <div style="font-family:Georgia,'Times New Roman',Times,serif;font-size:28px;font-weight:700;line-height:1.25;color:#ffffff;margin:20px 0 10px;">Resumen semanal — Convocatorias seleccionadas</div>
+              <p style="margin:0;font-size:16px;line-height:1.55;color:#d5dfea;">
+                Compartimos las convocatorias más relevantes detectadas por el sistema. Revise las fechas límite y el enlace al detalle. Si desea recibir este boletín en otros correos, puede actualizar los destinatarios en el panel del sistema.
+              </p>
+            </td>
+          </tr>
+
+          <!-- Contenido generado por Python -->
+          <tr>
+            <td style="padding:18px 18px 0 18px;background-color:#ffffff;">
+              {{BANNER_NAVIDAD}}
+              {{CONTENT}}
+            </td>
+          </tr>
+
+          <!-- Firma -->
+          <tr>
+            <td style="padding:44px 18px 0 18px;background-color:#ffffff;">
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:separate;background-color:#fdf6dd;border:2px solid #8a6d1d;border-top:8px solid #b38e2d;border-radius:16px;">
+                <tr>
+                  <td style="padding:20px 22px;">
+                    <div style="font-family:Georgia,'Times New Roman',Times,serif;font-size:18px;font-weight:700;color:#102a43;line-height:1.35;">{{SIGNATURE_NAME}}</div>
+                    <div style="margin-top:4px;font-size:15px;color:#243b53;line-height:1.5;">{{SIGNATURE_JO}}</div>
+                    <div style="font-size:13px;color:#52606d;line-height:1.5;">{{SIGNATURE_INSTITUTION}}</div>
+                    <div style="margin-top:12px;padding-top:12px;border-top:1px solid #eceef1;font-size:14px;color:#52606d;line-height:1.5;">{{SIGNATURE_CONTACT}}</div>
+                    <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;margin-top:16px;">
+                      <tr>
+                        <td style="padding:0 10px 0 0;">
+                          <a href="{{DASHBOARD_URL}}" style="background:#002855;color:#ffffff;padding:10px 18px;border-radius:10px;text-decoration:none;font-weight:700;font-size:15px;display:inline-block;line-height:1.2;">Abrir el dashboard</a>
+                        </td>
+                        <td>
+                          <a href="{{SHARE_LINK}}" style="background:#ffffff;color:#102a43;border:1px solid #e3e6ea;padding:10px 18px;border-radius:10px;text-decoration:none;font-weight:700;font-size:15px;display:inline-block;line-height:1.2;">Compartir este boletín</a>
+                        </td>
+                      </tr>
+                    </table>
+                  </td>
+                </tr>
+              </table>
+              <p style="margin:16px 0 0 0;text-align:center;font-size:12px;line-height:1.6;color:#7a8a99;padding:0 8px;">
+                Este boletín fue generado por el Sistema Institucional de Monitoreo de Convocatorias.<br>
+                Las fechas límite y requisitos oficiales son los publicados en cada enlace. Si no deseas recibirlo, actualiza la lista de destinatarios en el panel del sistema o contacta a la Secretaría Académica.
+              </p>
+            </td>
+          </tr>
+
+        </table>
+      </td>
+    </tr>
+  </table>
+
+</body>
+</html>

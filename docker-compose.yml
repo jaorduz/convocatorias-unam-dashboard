@@ -1,0 +1,23 @@
+# docker-compose.yml — SOLO PARA EL FUTURO (escalar a Postgres).
+# En local v1 NO se usa: la BD es SQLite (DATABASE_URL en .env).
+# Docker NO está disponible en la VM de desarrollo; este archivo es la
+# receta para cuando el admin tenga un servidor/VPS con Docker.
+# Para usarlo entonces:
+#   1. Descomentar el servicio db (quitar los # de las líneas de db).
+#   2. En .env: DATABASE_URL=postgresql+psycopg2://boletin:CLAVE@db:5432/boletin
+#      y añadir psycopg2-binary al requirements.txt.
+#   3. docker compose up -d
+# version: "3.8"
+# services:
+#   db:
+#     image: postgres:16
+#     environment:
+#       POSTGRES_USER: boletin
+#       POSTGRES_PASSWORD: cambia-esta-clave
+#       POSTGRES_DB: boletin
+#     volumes:
+#       - pgdata:/var/lib/postgresql/data
+#     ports:
+#       - "5432:5432"
+# volumes:
+#   pgdata:
